@@ -1440,7 +1440,61 @@ Logic.registerPanel(P_CONTAINER_ASSIGNMENTS, {
     const assignments = await Logic.getAssignmentObjectByContainer(userContextId);
     this.showAssignedContainers(assignments);
 
+    // Setup add site button handler
+    this.setupAddSiteHandler(assignments);
+
     return Promise.resolve(null);
+  },
+
+  setupAddSiteHandler(assignments) {
+    const addSiteButton = document.getElementById("add-site-button");
+    const addSiteInput = document.getElementById("add-site-input");
+
+    if (!addSiteButton || !addSiteInput) {
+      return;
+    }
+
+    const addSite = async () => {
+      let hostname = addSiteInput.value.trim();
+      if (!hostname) {
+        return;
+      }
+
+      // Normalize the hostname - remove protocol if present
+      hostname = hostname.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+
+      if (!hostname) {
+        return;
+      }
+
+      const userContextId = Logic.currentUserContextId();
+      const url = `https://${hostname}/`;
+
+      // Add the assignment
+      await Utils.setOrRemoveAssignment(true, url, userContextId, true);
+
+      // Clear input
+      addSiteInput.value = "";
+
+      // Refresh the assignments list
+      const updatedAssignments = await Logic.getAssignmentObjectByContainer(userContextId);
+      this.showAssignedContainers(updatedAssignments);
+    };
+
+    // Remove existing listeners by cloning
+    const newAddSiteButton = addSiteButton.cloneNode(true);
+    addSiteButton.parentNode.replaceChild(newAddSiteButton, addSiteButton);
+
+    const newAddSiteInput = addSiteInput.cloneNode(true);
+    addSiteInput.parentNode.replaceChild(newAddSiteInput, addSiteInput);
+
+    Utils.addEnterHandler(newAddSiteButton, addSite);
+    newAddSiteInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addSite();
+      }
+    });
   },
 
   showAssignedContainers(assignments) {
@@ -1468,14 +1522,65 @@ Logic.registerPanel(P_CONTAINER_ASSIGNMENTS, {
         const assumedUrl = `https://${site.hostname}/favicon.ico`;
         const resetSiteCookiesInfo = browser.i18n.getMessage("clearSiteCookiesTooltipInfo");
         const deleteSiteInfo = browser.i18n.getMessage("deleteSiteTooltipInfo");
+        const editSiteInfo = browser.i18n.getMessage("editSiteTooltipInfo") || "Edit site";
         trElement.innerHTML = Utils.escaped`
         <td>
           <div class="favicon"></div>
-          <span title="${site.hostname}" class="menu-text truncate-text">${site.hostname}</span>
+          <span title="${site.hostname}" class="menu-text truncate-text hostname-text">${site.hostname}</span>
+          <input type="text" class="edit-hostname-input" value="${site.hostname}" style="display: none;" />
+          <img title="${editSiteInfo}" class="edit-button edit-assignment" src="/img/edit.svg" />
           <img title="${resetSiteCookiesInfo}" class="reset-button reset-assignment" src="/img/refresh-16.svg" />
           <img title="${deleteSiteInfo}" class="trash-button delete-assignment"  src="/img/container-delete.svg" />
         </td>`;
         trElement.getElementsByClassName("favicon")[0].appendChild(Utils.createFavIconElement(assumedUrl));
+
+        // Edit button handler
+        const editButton = trElement.querySelector(".edit-button");
+        const hostnameSpan = trElement.querySelector(".hostname-text");
+        const editInput = trElement.querySelector(".edit-hostname-input");
+
+        Utils.addEnterHandler(editButton, () => {
+          // Toggle edit mode
+          if (editInput.style.display === "none") {
+            // Enter edit mode
+            hostnameSpan.style.display = "none";
+            editInput.style.display = "inline-block";
+            editInput.value = site.hostname;
+            editInput.focus();
+            editInput.select();
+            editButton.src = "/img/check.svg";
+            editButton.title = "Save";
+          } else {
+            // Save and exit edit mode
+            this.saveHostnameEdit(site, editInput, hostnameSpan, editButton, assignments, siteKey);
+          }
+        });
+
+        // Handle Enter key and Escape in edit input
+        editInput.addEventListener("keydown", async (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            this.saveHostnameEdit(site, editInput, hostnameSpan, editButton, assignments, siteKey);
+          } else if (e.key === "Escape") {
+            // Cancel edit
+            editInput.style.display = "none";
+            hostnameSpan.style.display = "inline";
+            editInput.value = site.hostname;
+            editButton.src = "/img/edit.svg";
+            editButton.title = editSiteInfo;
+          }
+        });
+
+        // Handle blur - save on focus loss
+        editInput.addEventListener("blur", (e) => {
+          // Small delay to allow click on save button to process first
+          setTimeout(() => {
+            if (editInput.style.display !== "none") {
+              this.saveHostnameEdit(site, editInput, hostnameSpan, editButton, assignments, siteKey);
+            }
+          }, 150);
+        });
+
         const deleteButton = trElement.querySelector(".trash-button");
         Utils.addEnterHandler(deleteButton, async () => {
           const userContextId = Logic.currentUserContextId();
@@ -1502,6 +1607,33 @@ Logic.registerPanel(P_CONTAINER_ASSIGNMENTS, {
         trElement.classList.add("menu-item", "hover-highlight", "keyboard-nav");
         tableElement.appendChild(trElement);
       });
+    }
+  },
+
+  async saveHostnameEdit(site, editInput, hostnameSpan, editButton, assignments, siteKey) {
+    const newHostname = editInput.value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const editSiteInfo = browser.i18n.getMessage("editSiteTooltipInfo") || "Edit site";
+
+    if (newHostname && newHostname !== site.hostname) {
+      const userContextId = Logic.currentUserContextId();
+      const oldUrl = `https://${site.hostname}/`;
+      const newUrl = `https://${newHostname}/`;
+
+      // Remove old assignment
+      await Utils.setOrRemoveAssignment(false, oldUrl, userContextId, true);
+
+      // Add new assignment
+      await Utils.setOrRemoveAssignment(true, newUrl, userContextId, true);
+
+      // Refresh the list
+      const updatedAssignments = await Logic.getAssignmentObjectByContainer(userContextId);
+      this.showAssignedContainers(updatedAssignments);
+    } else {
+      // No change or empty, just exit edit mode
+      editInput.style.display = "none";
+      hostnameSpan.style.display = "inline";
+      editButton.src = "/img/edit.svg";
+      editButton.title = editSiteInfo;
     }
   },
 });

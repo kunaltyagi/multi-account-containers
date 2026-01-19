@@ -2356,12 +2356,14 @@ input {
 }
 
 tr > td > .trash-button,
-tr > td > .reset-button {
+tr > td > .reset-button,
+tr > td > .edit-button {
   display: none;
 }
 
 tr:hover > td > .trash-button,
-tr:hover > td > .reset-button {
+tr:hover > td > .reset-button,
+tr:hover > td > .edit-button {
   display: block;
 }
 
@@ -2372,6 +2374,135 @@ tr:hover > td > .reset-button {
 
 .move-button > img {
   block-size: 16px;
+}
+
+/* Edit button for site assignments - matches trash-button styling */
+.edit-button {
+  display: inline-block;
+  block-size: 20px;
+  inline-size: 20px;
+  margin-block-end: 4px;
+  margin-block-start: 4px;
+  margin-inline-end: 4px;
+  text-align: center;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.edit-button:hover {
+  background-color: var(--button-bg-hover-color-secondary);
+}
+
+.edit-button:focus {
+  outline: 2px solid var(--button-bg-focus-color-primary);
+  outline-offset: 1px;
+}
+
+.edit-button:active {
+  background-color: var(--button-bg-active-color-secondary);
+}
+
+.edit-button img {
+  block-size: 16px;
+  inline-size: 16px;
+}
+
+/* Inline hostname editing input */
+.edit-hostname-input {
+  flex: 1;
+  block-size: 24px;
+  border: solid 1px var(--input-border-color);
+  border-radius: 4px;
+  background-color: var(--input-bg-color);
+  color: var(--text-color-primary);
+  padding-block: 2px;
+  padding-inline: 6px;
+  font-size: 12px;
+  margin-inline-end: 4px;
+}
+
+.edit-hostname-input:focus {
+  border: solid 1px var(--input-border-focus-color);
+  box-shadow: 0 0 0 1px var(--input-border-focus-color);
+  outline: none;
+}
+
+/* Add site section */
+.add-site-section {
+  padding-block: 8px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--panel-separator-color);
+}
+
+.add-site-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-site-input {
+  flex: 1;
+  block-size: 32px;
+  border: solid 1px var(--input-border-color);
+  border-radius: 4px;
+  background-color: var(--input-bg-color);
+  color: var(--text-color-primary);
+  padding-block: 4px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+
+.add-site-input:focus {
+  border: solid 1px var(--input-border-focus-color);
+  box-shadow: 0 0 0 1px var(--input-border-focus-color);
+  outline: none;
+}
+
+.add-site-input::placeholder {
+  color: var(--input-border-color);
+  opacity: 0.8;
+}
+
+.add-site-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 32px;
+  inline-size: 32px;
+  border: none;
+  border-radius: 4px;
+  background-color: var(--button-bg-color-primary);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.add-site-button:hover {
+  background-color: var(--button-bg-hover-color-primary);
+}
+
+.add-site-button:focus {
+  outline: 2px solid var(--button-bg-focus-color-primary);
+  outline-offset: 2px;
+}
+
+.add-site-button:active {
+  background-color: var(--button-bg-active-color-primary);
+  outline: none;
+}
+
+.add-site-button img {
+  block-size: 16px;
+  inline-size: 16px;
+  filter: brightness(0) invert(1);
+}
+
+/* Dark theme adjustments for edit button */
+[data-theme="dark"] .edit-button img {
+  filter: invert(1);
 }
 /* stylelint-enable no-descending-specificity */
 
